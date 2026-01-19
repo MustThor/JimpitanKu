@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "189710627608",
+    "project_id": "jimpitanku-d3ae8",
+    "storage_bucket": "jimpitanku-d3ae8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:189710627608:android:56dd43dc056627cefa246d",
+        "android_client_info": {
+          "package_name": "com.jimpitanku.jimpitanku"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBekqIYMbQT8GczrQMNLLI4LpLy7t206Ag"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
