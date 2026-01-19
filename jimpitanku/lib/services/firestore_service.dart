@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import '../models/income_entry.dart';
 import '../models/daily_summary.dart';
 import '../models/monthly_summary.dart';
@@ -6,6 +7,79 @@ import '../utils/constants.dart';
 
 class FirestoreService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+
+  // Diagnostic method to check Firestore connectivity
+  Future<void> testFirestoreConnection() async {
+    print('[FIRESTORE DIAGNOSTIC] Testing Firestore connection...');
+    try {
+      // Test 1: Check if Firebase is initialized
+      final apps = Firebase.apps;
+      print('[FIRESTORE DIAGNOSTIC] Firebase apps count: ${apps.length}');
+      if (apps.isEmpty) {
+        print('[FIRESTORE DIAGNOSTIC] ERROR: Firebase is NOT initialized!');
+        return;
+      }
+      print('[FIRESTORE DIAGNOSTIC] Firebase app name: ${apps.first.name}');
+      print(
+          '[FIRESTORE DIAGNOSTIC] Firebase app project ID: ${apps.first.options.projectId}');
+
+      // Test 2: Try to read from Firestore
+      print('[FIRESTORE DIAGNOSTIC] Attempting to read from Firestore...');
+      final snapshot = await _firestore
+          .collection(AppConstants.incomeEntriesCollection)
+          .limit(1)
+          .get();
+      print('[FIRESTORE DIAGNOSTIC] Successfully read from Firestore!');
+      print('[FIRESTORE DIAGNOSTIC] Documents found: ${snapshot.docs.length}');
+
+      // Test 3: Try to write to Firestore
+      print('[FIRESTORE DIAGNOSTIC] Attempting to write test document...');
+      final testDoc = await _firestore.collection('_diagnostic_test').add({
+        'timestamp': FieldValue.serverTimestamp(),
+        'test': 'connection_test',
+      });
+      print(
+          '[FIRESTORE DIAGNOSTIC] Successfully wrote test document: ${testDoc.id}');
+
+      // Clean up test document
+      await testDoc.delete();
+      print('[FIRESTORE DIAGNOSTIC] Successfully deleted test document');
+      print(
+          '[FIRESTORE DIAGNOSTIC] ✅ ALL TESTS PASSED - Firestore is working correctly!');
+    } catch (e, stackTrace) {
+      print('[FIRESTORE DIAGNOSTIC] ❌ ERROR: $e');
+      print('[FIRESTORE DIAGNOSTIC] Stack trace: $stackTrace');
+
+      // Analyze error type
+      if (e.toString().contains('permission-denied') ||
+          e.toString().contains('PERMISSION_DENIED')) {
+        print('[FIRESTORE DIAGNOSTIC] 🔍 DIAGNOSIS: PERMISSION DENIED');
+        print(
+            '[FIRESTORE DIAGNOSTIC] → Your Firestore Security Rules are blocking access.');
+        print(
+            '[FIRESTORE DIAGNOSTIC] → FIX: Update Firestore Security Rules in Firebase Console.');
+      } else if (e.toString().contains('not-found') ||
+          e.toString().contains('NOT_FOUND')) {
+        print('[FIRESTORE DIAGNOSTIC] 🔍 DIAGNOSIS: COLLECTION NOT FOUND');
+        print(
+            '[FIRESTORE DIAGNOSTIC] → Firestore might not be enabled for your project.');
+        print(
+            '[FIRESTORE DIAGNOSTIC] → FIX: Enable Firestore Database in Firebase Console.');
+      } else if (e.toString().contains('unavailable') ||
+          e.toString().contains('network')) {
+        print('[FIRESTORE DIAGNOSTIC] 🔍 DIAGNOSIS: NETWORK UNAVAILABLE');
+        print('[FIRESTORE DIAGNOSTIC] → Check your internet connection.');
+      } else if (e.toString().contains('unauthenticated')) {
+        print('[FIRESTORE DIAGNOSTIC] 🔍 DIAGNOSIS: UNAUTHENTICATED');
+        print(
+            '[FIRESTORE DIAGNOSTIC] → Firebase Authentication might be required.');
+      } else {
+        print('[FIRESTORE DIAGNOSTIC] 🔍 DIAGNOSIS: UNKNOWN ERROR');
+        print(
+            '[FIRESTORE DIAGNOSTIC] → Check Firebase Console for more details.');
+      }
+    }
+  }
 
   // Income Entries
   Future<void> addIncomeEntry(IncomeEntry entry) async {

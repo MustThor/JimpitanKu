@@ -5,6 +5,7 @@ import '../widgets/amount_formatter.dart';
 import '../utils/constants.dart';
 import '../services/theme_service.dart';
 import '../services/notification_service.dart';
+import '../services/backup_service.dart';
 import 'income_input_screen.dart';
 import 'history_screen.dart';
 import 'statistics_screen.dart';
@@ -27,10 +28,41 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   final FirestoreService _firestoreService = FirestoreService();
   final NotificationService _notificationService = NotificationService();
+  final BackupService _backupService = BackupService();
+
+  // State to track backup status
+  int _backupCount = 0;
 
   @override
   void initState() {
     super.initState();
+    print('[DEBUG UI] HomeScreen initialized');
+    print(
+        '[DEBUG UI] HomeScreen is reading data from FIRESTORE (cloud database)');
+    print(
+        '[DEBUG UI] This is different from the backup system which uses HIVE (local storage)');
+
+    // Check backup status on initialization
+    _checkBackupStatus();
+  }
+
+  /// Check backup status and update state
+  Future<void> _checkBackupStatus() async {
+    print('[DEBUG BACKUP ICON] Checking backup status...');
+    try {
+      final backups = await _backupService.getBackupList();
+      final count = backups.length;
+      print('[DEBUG BACKUP ICON] Found $count backup(s)');
+
+      if (mounted) {
+        setState(() {
+          _backupCount = count;
+        });
+        print('[DEBUG BACKUP ICON] Backup count updated to: $_backupCount');
+      }
+    } catch (e) {
+      print('[DEBUG BACKUP ICON] Error checking backup status: $e');
+    }
   }
 
   void _toggleTheme() {
@@ -153,12 +185,46 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _navigateToSettings() async {
+    print('[DEBUG BACKUP ICON] Navigating to BackupRestoreScreen...');
     await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => const BackupRestoreScreen(),
       ),
     );
+    print('[DEBUG BACKUP ICON] Returned from BackupRestoreScreen');
+
+    // Check backup status after returning
+    await _checkBackupStatus();
+  }
+
+  Future<void> _testFirestoreConnection() async {
+    print('[DEBUG] Testing Firestore connection...');
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+
+    try {
+      await _firestoreService.testFirestoreConnection();
+      if (mounted) {
+        scaffoldMessenger.showSnackBar(
+          const SnackBar(
+            content: Text(
+                '✅ Firestore connection test completed! Check console for details.'),
+            backgroundColor: Colors.green,
+            duration: Duration(seconds: 5),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: Text('❌ Firestore test failed: $e'),
+            backgroundColor: Colors.red,
+            duration: Duration(seconds: 5),
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -176,10 +242,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 ? 'Mode Terang'
                 : 'Mode Gelap',
           ),
+          // Backup icon - changes based on _backupCount
+          // Shows Icons.backup when backups exist, Icons.settings_backup_restore when no backups
           IconButton(
-            icon: const Icon(Icons.settings),
+            icon: Icon(
+              _backupCount > 0 ? Icons.backup : Icons.settings_backup_restore,
+              color: _backupCount > 0 ? Colors.green : Colors.grey,
+            ),
             onPressed: _navigateToSettings,
-            tooltip: 'Pengaturan',
+            tooltip: _backupCount > 0
+                ? 'Backup & Restore ($_backupCount backup tersedia)'
+                : 'Backup & Restore (Belum ada backup)',
           ),
         ],
       ),
@@ -372,6 +445,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   onTap: _showEndDayDialog,
                 ),
               ],
+            ),
+            const SizedBox(height: 12),
+            // Firestore Diagnostic Button
+            ElevatedButton.icon(
+              onPressed: _testFirestoreConnection,
+              icon: const Icon(Icons.bug_report),
+              label: const Text('Test Firestore Connection'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.grey,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
             ),
             const SizedBox(height: 24),
           ],

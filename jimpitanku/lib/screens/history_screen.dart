@@ -25,6 +25,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
   bool _isExporting = false;
 
   @override
+  void initState() {
+    super.initState();
+    print('[DEBUG UI] HistoryScreen initialized');
+    print(
+        '[DEBUG UI] HistoryScreen is reading data from FIRESTORE (cloud database)');
+    print(
+        '[DEBUG UI] This is different from the backup system which uses HIVE (local storage)');
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -89,6 +99,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
           }
 
           final entries = snapshot.data ?? [];
+
+          // DIAGNOSTIC: Log isSynced status for all entries
+          print('[DEBUG HISTORY] Displaying ${entries.length} income entries');
+          final syncedCount = entries.where((e) => e.isSynced).length;
+          final notSyncedCount = entries.where((e) => !e.isSynced).length;
+          print('[DEBUG HISTORY] Current isSynced status:');
+          print(
+              '[DEBUG HISTORY]   - Synced (green cloud icon): $syncedCount entries');
+          print(
+              '[DEBUG HISTORY]   - Not synced (orange cloud icon): $notSyncedCount entries');
 
           // Apply date filter if active
           List<IncomeEntry> filteredEntries = entries;

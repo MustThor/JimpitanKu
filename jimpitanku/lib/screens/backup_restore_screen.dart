@@ -183,12 +183,15 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   }
 
   Future<void> _performBackup() async {
+    print('[DEBUG UI] _performBackup: Starting backup...');
     setState(() {
       _isBackingUp = true;
     });
 
     try {
+      print('[DEBUG UI] _performBackup: Calling createBackup...');
       await _backupService.createBackup();
+      print('[DEBUG UI] _performBackup: Backup created successfully!');
       await _loadBackups();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -198,7 +201,9 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
           ),
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      print('[DEBUG UI] _performBackup: ERROR - $e');
+      print('[DEBUG UI] _performBackup: Stack trace - $stackTrace');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -208,6 +213,8 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         );
       }
     } finally {
+      print(
+          '[DEBUG UI] _performBackup: Finally block - setting _isBackingUp to false');
       if (mounted) {
         setState(() {
           _isBackingUp = false;
@@ -317,9 +324,17 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
   }
 
   Future<void> _performDelete(BackupMetadata backup) async {
+    print('[DEBUG BACKUP ICON] Deleting backup ${backup.id}...');
     try {
       await _backupService.deleteBackup(backup.id);
+      print('[DEBUG BACKUP ICON] Backup ${backup.id} deleted successfully');
       await _loadBackups();
+
+      // Log the current backup count after deletion
+      final backups = await _backupService.getBackupList();
+      print(
+          '[DEBUG BACKUP ICON] Current backup count after deletion: ${backups.length}');
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -329,6 +344,7 @@ class _BackupRestoreScreenState extends State<BackupRestoreScreen> {
         );
       }
     } catch (e) {
+      print('[DEBUG BACKUP ICON] Error deleting backup: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
